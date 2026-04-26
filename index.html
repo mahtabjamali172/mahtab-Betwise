@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahtab BetWise</title>
+    
+    <style>
+        :root {
+            --primary: #00e676;
+            --dark-bg: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #b0b0b0;
+            --danger: #ff5252;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* --- Container --- */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--card-bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        @media (min-width: 500px) {
+            .app-container {
+                min-height: auto;
+                height: 90vh;
+                border-radius: 15px;
+                overflow: hidden;
+            }
+        }
+
+        /* --- Splash / Login Animation --- */
+        .splash-screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 50%, #0f0f0f 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+        .splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .login-anim-circle {
+            width: 80px;
+            height: 80px;
+            border: 3px solid rgba(0, 230, 118, 0.3);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: loginSpin 1s linear infinite, loginPulse 1.5s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes loginSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes loginPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(0, 230, 118, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(0, 230, 118, 0.7); }
+        }
+        .splash-text {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            animation: fadeInUp 1s ease forwards;
+            opacity: 0;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Header with Glow --- */
+        header {
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #000000, #2a2a2a);
+            border-bottom: 2px solid var(--primary);
+        }
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: nameGlow 3s ease-in-out infinite alternate;
+        }
+        @keyframes nameGlow {
+            0% { text-shadow: 0 0 5px rgba(0, 230, 118, 0.4), 0 0 10px rgba(0, 230, 118, 0.2); }
+            100% { text-shadow: 0 0 20px rgba(0, 230, 118, 0.9), 0 0 40px rgba(0, 230, 118, 0.5), 0 0 60px rgba(0, 230, 118, 0.3); }
+        }
+
+        /* --- Screens Management --- */
+        .screen {
+            display: none;
+            flex: 1;
+            padding: 20px;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- User Screen: Only feed scrolls, not whole page --- */
+        #user-screen {
+            overflow: hidden;
+            padding: 0;
+        }
+        #user-screen > *:not(#signals-feed) {
+            flex-shrink: 0;
+        }
+        #user-screen .feed-header {
+            padding: 20px 20px 0 20px;
+            flex-shrink: 0;
+        }
+        #user-screen .feed-bottom {
+            padding: 0 20px 20px 20px;
+            flex-shrink: 0;
+        }
+        #signals-feed {
+            overflow-y: auto;
+            flex: 1;
+            padding: 0 20px;
+            min-height: 0;
+        }
+        #signals-feed::-webkit-scrollbar {
+            width: 4px;
+        }
+        #signals-feed::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 4px;
+        }
+
+        /* --- Forms & Inputs --- */
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: #2c2c2c;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        button:active { transform: scale(0.98); }
+        button.secondary { background-color: #444; color: white; margin-top: 10px; }
+        button.danger { background-color: var(--danger); color: white; }
+
+        /* --- Cards & Lists --- */
+        .card {
+            background-color: #2c2c2c;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--primary);
+        }
+        .card h3 { font-size: 1.1rem; margin-bottom: 5px; }
+        .card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.4; }
+        .timestamp {
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 8px;
+            display: block;
+            text-align: right;
+        }
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 50px;
+            font-style: italic;
+        }
+
+        /* --- Admin Tabs --- */
+        .admin-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 10px;
+            background: #333;
+            color: #aaa;
+            font-size: 0.85rem;
+            min-width: 80px;
+        }
+        .nav-btn.active { background: var(--primary); color: black; }
+
+        /* --- Toast Notification --- */
+        .toast {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+            z-index: 100;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .toast.show { opacity: 1; }
+
+        /* --- Loading Spinner --- */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- Auto Likes / Reactions --- */
+        .reactions-bar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #444;
+        }
+        .reaction-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .reaction-item.pop {
+            animation: popReact 0.4s ease;
+        }
+        @keyframes popReact {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+        .react-emoji { font-size: 1.1rem; }
+        .likes-count { color: #ff6b81; font-weight: bold; }
+
+        /* --- Post Line Animation --- */
+        .post-text {
+            line-height: 1.6;
+            overflow: hidden;
+        }
+        .post-text .line {
+            opacity: 0;
+            transform: translateX(-15px);
+            animation: lineSlideIn 0.5s ease forwards;
+        }
+        @keyframes lineSlideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* --- Chat Button Animation --- */
+        .chat-float-btn {
+            position: absolute;
+            bottom: 80px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #00c853);
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 230, 118, 0.4);
+            animation: chatPulse 2s ease-in-out infinite;
+            z-index: 90;
+            transition: transform 0.2s;
+        }
+        .chat-float-btn:hover { transform: scale(1.1); }
+        @keyframes chatPulse {
+            0%, 100% { box-shadow: 0 4px 15px rgba(0, 230, 118, 0.4); }
+            50% { box-shadow: 0 4px 25px rgba(0, 230, 118, 0.8), 0 0 15px rgba(0, 230, 118, 0.5); }
+        }
+        .chat-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            animation: badgeBounce 1s ease infinite;
+        }
+        @keyframes badgeBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* --- Chat Modal --- */
+        .chat-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            z-index: 200;
+            animation: fadeIn 0.3s ease;
+        }
+        .chat-overlay.active { display: flex; }
+        .chat-header {
+            padding: 15px 20px;
+            background: linear-gradient(45deg, #000, #2a2a2a);
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-header h3 { color: var(--primary); font-size: 1.1rem; }
+        .chat-close { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; width: auto; padding: 0; }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .chat-msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--primary), #00c853);
+            color: #000;
+            border-bottom-right-radius: 4px;
+        }
+        .chat-msg.admin {
+            align-self: flex-start;
+            background: #3a3a3a;
+            color: white;
+            border-bottom-left-radius: 4px;
+            border-left: 3px solid var(--primary);
+        }
+        .chat-msg .msg-time {
+            font-size: 0.65rem;
+            opacity: 0.7;
+            margin-top: 4px;
+            display: block;
+        }
+        .chat-input-area {
+            padding: 15px;
+            border-top: 1px solid #444;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        .chat-input-area button {
+            width: auto;
+            padding: 12px 20px;
+        }
+        .chat-welcome {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 20px;
+        }
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: #3a3a3a;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border-bottom-left-radius: 4px;
+        }
+        .typing-indicator span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        /* --- Admin Chat Panel --- */
+        .chat-users-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-user-card {
+            background: #2c2c2c;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-left: 4px solid #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-user-card:hover { background: #363636; }
+        .chat-user-card.unread { border-left-color: var(--danger); }
+        .chat-user-card.seen { border-left-color: var(--primary); }
+        .chat-user-info h4 { font-size: 0.95rem; margin-bottom: 3px; }
+        .chat-user-info p { font-size: 0.8rem; color: #888; }
+        .chat-user-meta {
+            text-align: right;
+        }
+        .chat-user-meta .unread-count {
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        .chat-user-meta .seen-tag {
+            background: var(--primary);
+            color: #000;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        .admin-chat-thread {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        .admin-chat-thread.active { display: flex; }
+        .back-btn {
+            background: #333;
+            color: white;
+            width: auto;
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+        .msg-status {
+            font-size: 0.65rem;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .msg-status.seen { color: var(--primary); }
+        .msg-status.unseen { color: #888; }
+
+        /* --- Likes Setting in Admin --- */
+        .likes-setting {
+            background: #252525;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #444;
+        }
+        .likes-setting h4 { color: var(--primary); margin-bottom: 10px; font-size: 1rem; }
+        .likes-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .likes-row label { flex: 1; margin: 0; }
+        .likes-row input { width: 80px; text-align: center; }
+
+        /* --- Colour Prediction Signal Styles --- */
+        .prediction-section {
+            margin-top: 20px;
+            border-top: 2px solid #333;
+            padding-top: 15px;
+        }
+        .prediction-toggle-btn {
+            background: linear-gradient(135deg, #00bfff, #1e90ff);
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            padding: 14px;
+            border-radius: 10px;
+            width: 100%;
+            border: none;
+            cursor: pointer;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+        .prediction-toggle-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(0, 191, 255, 0.4);
+        }
+        .prediction-container {
+            display: none;
+            background: #1a1a1a;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #333;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        .prediction-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        .prediction-header h4 {
+            color: #00bfff;
+            font-size: 1rem;
+        }
+        .prediction-timer {
+            font-size: 0.8rem;
+            color: var(--primary);
+        }
+        .signal-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: #252525;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            border-left: 3px solid #555;
+            transition: all 0.2s ease;
+        }
+        .signal-item:hover {
+            background: #2e2e2e;
+            transform: translateX(5px);
+        }
+        .signal-period {
+            font-weight: bold;
+            color: var(--text-main);
+        }
+        .signal-result {
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+        .signal-result.big {
+            background: rgba(0, 230, 118, 0.2);
+            color: #00e676;
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+        .signal-result.small {
+            background: rgba(255, 107, 129, 0.2);
+            color: #ff6b81;
+            border: 1px solid rgba(255, 107, 129, 0.3);
+        }
+        .signal-loading {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px;
+            font-style: italic;
+        }
+        .prediction-update-soon {
+            text-align: center;
+            color: #00bfff;
+            font-size: 1.1rem;
+            padding: 15px;
+            font-weight: bold;
+        }
+
+        /* --- Like Code Input --- */
+        .like-code-section {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #444;
+        }
+        .like-code-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .like-code-input-row input {
+            flex: 1;
+            margin-bottom: 0;
+            font-size: 0.9rem;
+            padding: 8px 10px;
+        }
+        .like-code-input-row button {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+        .like-btn {
+            background: linear-gradient(135deg, #ff4757, #ff6b81);
+            color: white;
+            margin-top: 8px;
+        }
+        .like-btn:disabled {
+            background: #555;
+            color: #888;
+            cursor: not-allowed;
+        }
+        .user-liked-tag {
+            color: #00e676;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        /* Hide login chat on non-login screens */
+        .login-chat-btn {
+            display: none;
+        }
+        #login-screen.active ~ .login-chat-btn {
+            display: flex;
+        }
+    </style>
+<base target="_blank">
+<base target="_blank">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- SPLASH SCREEN -->
+        <div id="splash-screen" class="splash-screen">
+            <div class="login-anim-circle"></div>
+            <div class="splash-text">Mahtab BetWise</div>
+        </div>
+
+        <header>
+            <h1>Mahtab BetWise</h1>
+        </header>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="toast" class="toast">Message here</div>
+
+        <!-- SCREEN 1: LOGIN -->
+        <div id="login-screen" class="screen active">
+            <h2 style="text-align: center; margin-bottom: 20px;">Login Required</h2>
+            <div class="form-group">
+                <label>Enter Special Code</label>
+                <input type="text" id="login-code" placeholder="Ex: 1234-ABCD">
+            </div>
+            <button onclick="handleLogin()">Login Now</button>
+            <p style="text-align: center; margin-top: 15px; font-size: 0.8rem; color: #666;">
+               This is an all-in-one color prediction app. It is intended for users aged 18+ only and is meant for educational purposes only.
+
+If you don’t have the special code, you can contact us to purchase it.
+            </p>
+        </div>
+
+        <!-- CHAT BUTTON ON LOGIN (only visible when login screen active via CSS) -->
+        <button id="login-chat-btn" class="chat-float-btn login-chat-btn" onclick="openChat()" title="Live Chat Support">
+            💬
+            <span id="chat-unread-badge" class="chat-badge" style="display:none">0</span>
+        </button>
+
+        <!-- CHAT OVERLAY -->
+        <div id="chat-overlay" class="chat-overlay">
+            <div class="chat-header">
+                <h3 id="chat-title">LIVE SUPPORT CHAT</h3>
+                <button class="chat-close" onclick="closeChat()">&times;</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+                <div class="chat-welcome">
+                    Special code Rate ___1 Day___200 Rupees
+& 7 Days____800 Rupees 
+     30 Days____4500 Rupees  .
+                </div>
+            </div>
+            <div id="typing-indicator" class="typing-indicator">
+                <span></span><span></span><span></span>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="if(event.key==='Enter')sendChatMessage()">
+                <button onclick="sendChatMessage()">Send</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: ADMIN PANEL -->
+        <div id="admin-screen" class="screen">
+            <div class="admin-nav">
+                <button class="nav-btn active" onclick="switchAdminTab('codes')">Codes</button>
+                <button class="nav-btn" onclick="switchAdminTab('post')">Post Signal</button>
+                <button class="nav-btn" onclick="switchAdminTab('users')">Users</button>
+                <button class="nav-btn" onclick="switchAdminTab('likes')">Likes</button>
+                <button class="nav-btn" onclick="switchAdminTab('chats')">Chats</button>
+            </div>
+
+            <!-- Tab: Generate Codes -->
+            <div id="tab-codes" class="admin-tab">
+                <h3>Generate Code</h3>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Validity (Days)</label>
+                    <select id="code-duration">
+                        <option value="1">1 Day</option>
+                        <option value="7">7 Days</option>
+                        <option value="10">10 Days</option>
+                        <option value="30">30 Days</option>
+                    </select>
+                </div>
+                <button onclick="generateCode()">Generate New Code</button>
+                
+                <div style="margin-top: 30px;">
+                    <h4>Active Codes</h4>
+                    <div id="codes-list" class="codes-list-container"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Post Signal -->
+            <div id="tab-post" class="admin-tab" style="display: none;">
+                <h3>Send Signal</h3>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Message</label>
+                    <textarea id="signal-msg" rows="4" placeholder="Type your signal here..."></textarea>
+                </div>
+                <button onclick="postSignal()">Post Now (Auto Delete at Midnight)</button>
+                
+                <div style="margin-top: 30px;">
+                    <h4>Current Active Post</h4>
+                    <div id="admin-posts-list"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Users -->
+            <div id="tab-users" class="admin-tab" style="display: none;">
+                <h3>Active Users</h3>
+                <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">Users currently logged in with valid codes.</p>
+                <div id="users-list"></div>
+            </div>
+
+            <!-- Tab: Auto Likes Setting -->
+            <div id="tab-likes" class="admin-tab" style="display: none;">
+                <h3>Auto Likes Settings</h3>
+                <p style="font-size: 0.8rem; color: #888; margin-bottom: 15px;">Set default fake likes count for new posts.</p>
+                
+                <div class="likes-setting">
+                    <h4>Default Auto Likes</h4>
+                    <div class="likes-row">
+                        <label>Number of Likes:</label>
+                        <input type="number" id="auto-likes-count" min="0" max="500" value="12">
+                    </div>
+                    <div class="likes-row">
+                        <label>Love Reactions:</label>
+                        <input type="number" id="auto-loves-count" min="0" max="500" value="5">
+                    </div>
+                    <button onclick="saveAutoLikesSetting()">Save Settings</button>
+                </div>
+
+                <div class="likes-setting">
+                    <h4>Post Specific Likes</h4>
+                    <div class="likes-row">
+                        <label>Likes for next post:</label>
+                        <input type="number" id="post-likes-count" min="0" max="500" value="12">
+                    </div>
+                    <div class="likes-row">
+                        <label>Loves for next post:</label>
+                        <input type="number" id="post-loves-count" min="0" max="500" value="5">
+                    </div>
+                    <p style="font-size: 0.8rem; color: #888; margin-top:5px;">These will apply to the very next post only.</p>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h4>Current Saved Setting</h4>
+                    <div id="saved-likes-info" class="card">
+                        <p>Default Likes: <strong id="saved-default-likes">12</strong></p>
+                        <p>Default Loves: <strong id="saved-default-loves">5</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Admin Chat Panel -->
+            <div id="tab-chats" class="admin-tab" style="display: none;">
+                <div id="admin-chat-list-view">
+                    <h3>User Messages</h3>
+                    <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">Click on a user to reply. Unread messages are marked red.</p>
+                    <div id="admin-chat-users-list" class="chat-users-list">
+                        <div class="empty-state">No messages yet.</div>
+                    </div>
+                </div>
+                <div id="admin-chat-thread" class="admin-chat-thread">
+                    <button class="back-btn" onclick="backToChatList()">&larr; Back to Users</button>
+                    <h4 id="admin-chat-user-id" style="margin-bottom:10px; color:var(--primary);">User</h4>
+                    <div id="admin-chat-messages" class="chat-messages" style="background:#1a1a1a; border-radius:8px;"></div>
+                    <div class="chat-input-area">
+                        <input type="text" id="admin-chat-input" placeholder="Type reply..." onkeypress="if(event.key==='Enter')sendAdminReply()">
+                        <button onclick="sendAdminReply()">Reply</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="danger" onclick="logout()" style="margin-top: auto;">Logout</button>
+        </div>
+
+        <!-- SCREEN 3: USER PANEL -->
+        <div id="user-screen" class="screen">
+            <div class="feed-header">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3>Live Signals</h3>
+                    <span id="session-timer" style="font-size: 0.8rem; color: var(--primary);">Checking...</span>
+                </div>
+                <div class="loader" id="feed-loader"></div>
+            </div>
+            <div id="signals-feed">
+                <div class="empty-state">Connecting to server...</div>
+            </div>
+
+            <!-- COLOUR PREDICTION API SIGNAL SECTION -->
+            <div class="feed-bottom">
+                <div class="prediction-section">
+                <button class="prediction-toggle-btn" onclick="togglePrediction()">
+                    🔮 Live Api- 24 Hours Signal
+                </button>
+                <div id="prediction-container" class="prediction-container">
+                    <div class="prediction-header">
+                        <h4>📊 Today's Signals</h4>
+                        <span id="prediction-timer" class="prediction-timer">Next: 60s</span>
+                    </div>
+                    <div id="signal-list" class="signal-list">
+                        <div class="signal-loading">Click to load signals...</div>
+                    </div>
+                </div>
+            </div>
+
+                <div style="margin-top: auto; padding-top: 20px;">
+                    <button class="secondary" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getDatabase, ref, set, push, onValue, remove, get, update, onChildAdded, off } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAqfguS1ucAtklcl06eB1JIWQr46XMpe7g",
+            authDomain: "safe-chat-c0b9c.firebaseapp.com",
+            databaseURL: "https://safe-chat-c0b9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "safe-chat-c0b9c",
+            storageBucket: "safe-chat-c0b9c.appspot.com",
+            messagingSenderId: "119640275300",
+            appId: "1:119640275300:web:20ae984f4af1ffe6a62271"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Global State
+        let currentUserCode = null;
+        let currentUserRole = null;
+        let sessionExpiryTime = 0;
+        let chatUserId = null;
+        let activeAdminChatUser = null;
+        let autoLikesSettings = { defaultLikes: 12, defaultLoves: 5 };
+        let tempPostLikes = { likes: 12, loves: 5 };
+        let chatListeners = {};
+        let predictionActive = false;
+        let predictionInterval = null;
+        let userHasLiked = false;
+
+        // Generate a persistent chat user id
+        function getChatUserId() {
+            let uid = localStorage.getItem('safe_chat_uid');
+            if (!uid) {
+                uid = 'user_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+                localStorage.setItem('safe_chat_uid', uid);
+            }
+            return uid;
+        }
+        chatUserId = getChatUserId();
+
+        // --- SPLASH SCREEN ---
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('splash-screen').classList.add('hidden');
+            }, 2500);
+        });
+
+        // --- UTILITY FUNCTIONS ---
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function generateRandomString(length) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        function timeAgo(timestamp) {
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + " years ago";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + " months ago";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + " days ago";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + " hours ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + " minutes ago";
+            return "Just now";
+        }
+
+        // --- GET NEXT MIDNIGHT TIMESTAMP ---
+        function getNextMidnight() {
+            const now = new Date();
+            const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+            return midnight.getTime();
+        }
+
+        function isMidnightPassed(expiryTimestamp) {
+            return Date.now() > expiryTimestamp;
+        }
+
+        // --- LOGIN & AUTH ---
+        window.handleLogin = async () => {
+            const inputCode = document.getElementById('login-code').value.trim().toUpperCase();
+            
+            if (!inputCode) {
+                showToast("Please enter a code");
+                return;
+            }
+
+            if (inputCode === 'ADMIN') {
+                currentUserRole = 'admin';
+                switchScreen('admin-screen');
+                loadAdminData();
+                showToast("Welcome Admin");
+                return;
+            }
+
+            const codeRef = ref(db, 'codes/' + inputCode);
+            const snapshot = await get(codeRef);
+
+            if (snapshot.exists()) {
+                const codeData = snapshot.val();
+                const now = Date.now();
+                
+                if (now > codeData.expiresAt) {
+                    showToast("Code has expired!");
+                    remove(codeRef);
+                    return;
+                }
+
+                currentUserCode = inputCode;
+                currentUserRole = 'user';
+                sessionExpiryTime = codeData.expiresAt;
+                
+                update(ref(db, 'users/' + inputCode), {
+                    lastSeen: now,
+                    status: 'online'
+                });
+
+                localStorage.setItem('safe_chat_code', inputCode);
+                switchScreen('user-screen');
+                loadUserFeed();
+                startSessionCheck();
+                
+            } else {
+                showToast("Invalid Code!");
+            }
+        };
+
+        window.logout = () => {
+            if (currentUserRole === 'user' && currentUserCode) {
+                update(ref(db, 'users/' + currentUserCode), {
+                    status: 'offline'
+                });
+            }
+            if (chatUserId) {
+                update(ref(db, 'chatUsers/' + chatUserId), { status: 'offline', lastSeen: Date.now() });
+            }
+            localStorage.removeItem('safe_chat_code');
+            localStorage.removeItem('safe_chat_liked');
+            currentUserCode = null;
+            currentUserRole = null;
+            activeAdminChatUser = null;
+            userHasLiked = false;
+            if (predictionInterval) clearInterval(predictionInterval);
+            document.getElementById('login-code').value = '';
+            switchScreen('login-screen');
+            showToast("Logged Out");
+            updateChatBadge(0);
+        };
+
+        // --- SESSION MANAGEMENT ---
+        function startSessionCheck() {
+            const timerEl = document.getElementById('session-timer');
+            
+            const checkInterval = setInterval(() => {
+                if (!currentUserCode || currentUserRole !== 'user') {
+                    clearInterval(checkInterval);
+                    return;
+                }
+
+                const now = Date.now();
+                const timeLeft = sessionExpiryTime - now;
+
+                if (timeLeft <= 0) {
+                    clearInterval(checkInterval);
+                    showToast("Session Expired");
+                    logout();
+                } else {
+                    const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    timerEl.textContent = `Expires in: ${days}d ${hours}h`;
+                }
+            }, 1000);
+        }
+
+        // Auto Login on Load
+        window.onload = () => {
+            const savedCode = localStorage.getItem('safe_chat_code');
+            if (savedCode) {
+                document.getElementById('login-code').value = savedCode;
+                handleLogin();
+            }
+        };
+
+        // --- ADMIN FEATURES ---
+        window.switchAdminTab = (tabName) => {
+            document.querySelectorAll('.admin-tab').forEach(t => t.style.display = 'none');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabName).style.display = 'block';
+            const btns = document.querySelectorAll('.nav-btn');
+            const tabMap = ['codes','post','users','likes','chats'];
+            const idx = tabMap.indexOf(tabName);
+            if (idx >= 0 && btns[idx]) btns[idx].classList.add('active');
+
+            if (tabName === 'chats') {
+                loadAdminChatUsers();
+            }
+        };
+
+        function loadAdminData() {
+            // Listen for codes
+            onValue(ref(db, 'codes'), (snapshot) => {
+                const list = document.getElementById('codes-list');
+                list.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) {
+                    list.innerHTML = '<div class="empty-state">No codes generated yet.</div>';
+                    return;
+                }
+
+                Object.keys(data).forEach(key => {
+                    const code = data[key];
+                    const isExpired = Date.now() > code.expiresAt;
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.style.borderLeftColor = isExpired ? '#555' : 'var(--primary)';
+                    div.innerHTML = `
+                        <h3>${key} ${isExpired ? '(Expired)' : ''}</h3>
+                        <p>Days: ${code.durationDays}</p>
+                        <span class="timestamp">Created: ${formatDate(code.createdAt)}</span>
+                    `;
+                    list.appendChild(div);
+                });
+            });
+
+            // Listen for users
+            onValue(ref(db, 'users'), (snapshot) => {
+                const list = document.getElementById('users-list');
+                list.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) {
+                    list.innerHTML = '<div class="empty-state">No active users.</div>';
+                    return;
+                }
+
+                Object.keys(data).forEach(key => {
+                    const user = data[key];
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.innerHTML = `
+                        <h3>User: ${key}</h3>
+                        <p>Status: <span style="color:${user.status === 'online' ? '#00e676' : '#ff5252'}">${user.status}</span></p>
+                        <span class="timestamp">Last Active: ${timeAgo(user.lastSeen)}</span>
+                    `;
+                    list.appendChild(div);
+                });
+            });
+
+            // Listen for current post (only 1 post)
+            onValue(ref(db, 'posts/current'), (snapshot) => {
+                const list = document.getElementById('admin-posts-list');
+                list.innerHTML = '';
+                const data = snapshot.val();
+                if(!data) {
+                    list.innerHTML = '<div class="empty-state">No active post. Admin post will appear here.</div>';
+                    return;
+                }
+                const div = document.createElement('div');
+                div.className = 'card';
+                const likes = data.likes || 0;
+                const loves = data.loves || 0;
+                const expiryText = data.expiryAt ? formatDate(data.expiryAt) : 'Not set';
+                div.innerHTML = `
+                    <p>${data.text}</p>
+                    <div class="reactions-bar">
+                        <div class="reaction-item"><span class="react-emoji">❤️</span><span class="likes-count">${likes}</span></div>
+                        <div class="reaction-item"><span class="react-emoji">😍</span><span>${loves}</span></div>
+                    </div>
+                    <span class="timestamp">Posted: ${formatDate(data.timestamp)}</span>
+                    <span class="timestamp" style="color: #00bfff;">Auto-delete at: ${expiryText}</span>
+                `;
+                list.appendChild(div);
+            });
+
+            // Load saved likes settings
+            get(ref(db, 'settings/autoLikes')).then(snap => {
+                if (snap.exists()) {
+                    autoLikesSettings = snap.val();
+                    document.getElementById('auto-likes-count').value = autoLikesSettings.defaultLikes || 12;
+                    document.getElementById('auto-loves-count').value = autoLikesSettings.defaultLoves || 5;
+                    document.getElementById('saved-default-likes').textContent = autoLikesSettings.defaultLikes;
+                    document.getElementById('saved-default-loves').textContent = autoLikesSettings.defaultLoves;
+                    tempPostLikes = { likes: autoLikesSettings.defaultLikes, loves: autoLikesSettings.defaultLoves };
+                    document.getElementById('post-likes-count').value = tempPostLikes.likes;
+                    document.getElementById('post-loves-count').value = tempPostLikes.loves;
+                }
+            });
+        }
+
+        window.generateCode = async () => {
+            const duration = parseInt(document.getElementById('code-duration').value);
+            const code = generateRandomString(6);
+            const now = Date.now();
+            const expiresAt = now + (duration * 24 * 60 * 60 * 1000);
+
+            await set(ref(db, 'codes/' + code), {
+                createdAt: now,
+                durationDays: duration,
+                expiresAt: expiresAt
+            });
+
+            showToast("Code Generated: " + code);
+        };
+
+        // --- AUTO LIKES SYSTEM ---
+        window.saveAutoLikesSetting = async () => {
+            const likes = parseInt(document.getElementById('auto-likes-count').value) || 0;
+            const loves = parseInt(document.getElementById('auto-loves-count').value) || 0;
+            
+            autoLikesSettings = { defaultLikes: likes, defaultLoves: loves };
+            tempPostLikes = { likes: likes, loves: loves };
+            
+            await set(ref(db, 'settings/autoLikes'), autoLikesSettings);
+            
+            document.getElementById('saved-default-likes').textContent = likes;
+            document.getElementById('saved-default-loves').textContent = loves;
+            document.getElementById('post-likes-count').value = likes;
+            document.getElementById('post-loves-count').value = loves;
+            
+            showToast("Auto likes settings saved!");
+        };
+
+        document.getElementById('post-likes-count')?.addEventListener('change', (e) => {
+            tempPostLikes.likes = parseInt(e.target.value) || 0;
+        });
+        document.getElementById('post-loves-count')?.addEventListener('change', (e) => {
+            tempPostLikes.loves = parseInt(e.target.value) || 0;
+        });
+
+        async function animateLikes(postId, targetLikes, targetLoves) {
+            const postRef = ref(db, 'posts/current');
+            let currentLikes = 0;
+            let currentLoves = 0;
+            const maxSteps = Math.max(targetLikes, targetLoves);
+            const stepDelay = Math.min(800, Math.max(200, 4000 / (maxSteps || 1)));
+            
+            for (let i = 0; i < maxSteps; i++) {
+                if (currentLikes < targetLikes) currentLikes++;
+                if (currentLoves < targetLoves && i % 2 === 0) currentLoves++;
+                
+                await update(postRef, { likes: currentLikes, loves: currentLoves });
+                await new Promise(r => setTimeout(r, stepDelay));
+            }
+            await update(postRef, { likes: targetLikes, loves: targetLoves });
+        }
+
+        // --- POST SIGNAL - Only 1 post, replaces old one ---
+        window.postSignal = async () => {
+            const msg = document.getElementById('signal-msg').value.trim();
+            if (!msg) {
+                showToast("Message cannot be empty");
+                return;
+            }
+
+            const now = Date.now();
+            const nextMidnight = getNextMidnight();
+            
+            const likesToUse = parseInt(document.getElementById('post-likes-count').value) || tempPostLikes.likes || 0;
+            const lovesToUse = parseInt(document.getElementById('post-loves-count').value) || tempPostLikes.loves || 0;
+
+            // Overwrite old post - only 1 post exists
+            await set(ref(db, 'posts/current'), {
+                text: msg,
+                timestamp: now,
+                expiryAt: nextMidnight,
+                likes: 0,
+                loves: 0,
+                likedBy: {}
+            });
+
+            document.getElementById('signal-msg').value = '';
+            showToast("Signal Posted! Old post replaced.");
+
+            if (likesToUse > 0 || lovesToUse > 0) {
+                animateLikes('current', likesToUse, lovesToUse);
+            }
+            
+            tempPostLikes = { likes: autoLikesSettings.defaultLikes, loves: autoLikesSettings.defaultLoves };
+            document.getElementById('post-likes-count').value = tempPostLikes.likes;
+            document.getElementById('post-loves-count').value = tempPostLikes.loves;
+        };
+
+        // --- USER FEATURES ---
+        function loadUserFeed() {
+            const feedContainer = document.getElementById('signals-feed');
+            const loader = document.getElementById('feed-loader');
+            
+            loader.style.display = 'block';
+
+            // Check if user already liked
+            userHasLiked = localStorage.getItem('safe_chat_liked') === 'true';
+
+            onValue(ref(db, 'posts/current'), (snapshot) => {
+                loader.style.display = 'none';
+                feedContainer.innerHTML = '';
+
+                const data = snapshot.val();
+                
+                // Check if post expired (midnight passed)
+                if (!data || (data.expiryAt && isMidnightPassed(data.expiryAt))) {
+                    // Auto delete expired post
+                    if (data && data.expiryAt && isMidnightPassed(data.expiryAt)) {
+                        remove(ref(db, 'posts/current'));
+                    }
+                    feedContainer.innerHTML = `
+                        <div class="card" style="border-left-color: #00bfff; text-align: center;">
+                            <h3 style="color: #00bfff;">📢 Update Soon</h3>
+                            <p style="margin-top: 10px;">Admin has not posted any signal yet.</p>
+                            <p style="font-size: 0.8rem; color: #666;">Please check back later.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.style.borderLeft = "none";
+                div.style.borderBottom = "2px solid var(--primary)";
+                
+                const likes = data.likes || 0;
+                const loves = data.loves || 0;
+                
+                const rawLines = data.text.split('\n');
+                let animatedText = '';
+                rawLines.forEach((line, i) => {
+                    const trimmed = line.trim();
+                    if (trimmed) {
+                        animatedText += `<div class="line" style="animation-delay: ${i * 0.1}s">${trimmed}</div>`;
+                    } else {
+                        animatedText += `<div class="line" style="animation-delay: ${i * 0.1}s">&nbsp;</div>`;
+                    }
+                });
+                if (!animatedText) animatedText = `<div class="line" style="animation-delay: 0s">${data.text}</div>`;
+                
+                // Like code input section
+                const likeSectionHTML = userHasLiked ? 
+                    `<p class="user-liked-tag">You have already liked this post</p>` :
+                    `<div class="like-code-section">
+                        <label style="font-size: 0.8rem; color: #888;">Enter Like Code to give 1 Like:</label>
+                        <div class="like-code-input-row">
+                            <input type="text" id="like-code-input" placeholder="Enter special code">
+                            <button onclick="verifyLikeCode()" style="width: auto; padding: 8px 12px; font-size: 0.8rem;">Verify</button>
+                        </div>
+                        <button id="real-like-btn" class="like-btn" onclick="giveUserLike()" disabled>❤️ Give Like (1)</button>
+                    </div>`;
+                
+                div.innerHTML = `
+                    <h3 style="color: var(--primary)">Special Paid Signal</h3>
+                    <div class="post-text" style="font-size: 1.1rem; color: white; margin-top:10px;">${animatedText}</div>
+                    <div class="reactions-bar">
+                        <div class="reaction-item ${likes > 0 ? 'pop' : ''}"><span class="react-emoji">❤️</span><span class="likes-count" id="display-likes">${likes}</span></div>
+                        <div class="reaction-item ${loves > 0 ? 'pop' : ''}"><span class="react-emoji">😍</span><span id="display-loves">${loves}</span></div>
+                    </div>
+                    <span class="timestamp">${formatDate(data.timestamp)}</span>
+                    <span class="timestamp" style="color: #00bfff;">Always 3 level maintain</span>
+                    ${likeSectionHTML}
+                `;
+                feedContainer.appendChild(div);
+            });
+        }
+
+        // --- VERIFY LIKE CODE ---
+        window.verifyLikeCode = async () => {
+            const inputCode = document.getElementById('like-code-input').value.trim().toUpperCase();
+            if (!inputCode) {
+                showToast("Please enter a code");
+                return;
+            }
+
+            // Check if code exists in database
+            const codeRef = ref(db, 'codes/' + inputCode);
+            const snapshot = await get(codeRef);
+
+            if (snapshot.exists()) {
+                const codeData = snapshot.val();
+                const now = Date.now();
+                
+                if (now > codeData.expiresAt) {
+                    showToast("Code has expired!");
+                    return;
+                }
+
+                // Valid code - enable like button
+                const likeBtn = document.getElementById('real-like-btn');
+                likeBtn.disabled = false;
+                likeBtn.textContent = "❤️ Give Like (1)";
+                showToast("Code verified! You can now like.");
+                
+                // Store that this user can like
+                window._likeCodeVerified = true;
+            } else {
+                showToast("Invalid Like Code!");
+                window._likeCodeVerified = false;
+            }
+        };
+
+        // --- GIVE USER LIKE ---
+        window.giveUserLike = async () => {
+            if (!window._likeCodeVerified) {
+                showToast("Please verify like code first!");
+                return;
+            }
+
+            if (userHasLiked) {
+                showToast("You have already liked this post!");
+                return;
+            }
+
+            const postRef = ref(db, 'posts/current');
+            const snapshot = await get(postRef);
+            
+            if (!snapshot.exists()) {
+                showToast("Post not found!");
+                return;
+            }
+
+            const postData = snapshot.val();
+            const currentLikes = (postData.likes || 0) + 1;
+            
+            await update(postRef, { likes: currentLikes });
+            
+            userHasLiked = true;
+            localStorage.setItem('safe_chat_liked', 'true');
+            
+            showToast("You liked the post! ❤️");
+            
+            // Refresh the feed to show updated state
+            loadUserFeed();
+        };
+
+        // --- COLOUR PREDICTION SIGNAL SYSTEM ---
+        window.togglePrediction = () => {
+            const container = document.getElementById('prediction-container');
+            predictionActive = !predictionActive;
+            
+            if (predictionActive) {
+                container.classList.add('active');
+                generateAndShowSignals();
+                startPredictionTimer();
+            } else {
+                container.classList.remove('active');
+                if (predictionInterval) clearInterval(predictionInterval);
+            }
+        };
+
+        function getBasePeriodNumber() {
+            // Use a fixed base date to keep period numbers continuous
+            const baseDate = new Date('2024-01-01').getTime();
+            const now = Date.now();
+            // Each period = 1 minute
+            const minutesSinceBase = Math.floor((now - baseDate) / (60 * 1000));
+            return 1000000000 + minutesSinceBase;
+        }
+
+        function generatePeriodSignals() {
+            const signals = [];
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const basePeriod = getBasePeriodNumber();
+            
+            // Generate signals for next 60 periods (next 60 minutes)
+            for (let i = 0; i < 60; i++) {
+                const periodNum = basePeriod + i;
+                // Deterministic random based on period number + date for consistency
+                const dateSeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+                const seed = periodNum * 9301 + 49297 + dateSeed;
+                const pseudoRandom = ((seed * 233280) % 1000000) / 1000000;
+                const result = pseudoRandom > 0.5 ? 'big' : 'small';
+                
+                const mins = (currentMinutes + i) % 1440;
+                const hr = Math.floor(mins / 60);
+                const mn = mins % 60;
+                const timeStr = `${hr.toString().padStart(2,'0')}:${mn.toString().padStart(2,'0')}`;
+                
+                signals.push({
+                    period: periodNum,
+                    result: result,
+                    time: timeStr,
+                    isCurrent: i === 0
+                });
+            }
+            
+            return signals;
+        }
+
+        function generateAndShowSignals() {
+            const list = document.getElementById('signal-list');
+            const signals = generatePeriodSignals();
+            
+            list.innerHTML = '';
+            signals.forEach((sig, index) => {
+                const item = document.createElement('div');
+                item.className = 'signal-item';
+                if (sig.isCurrent) {
+                    item.style.borderLeftColor = '#00bfff';
+                    item.style.background = '#1a1f2e';
+                }
+                item.innerHTML = `
+                    <span class="signal-period">${sig.period}</span>
+                    <span class="signal-result ${sig.result}">${sig.result}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function startPredictionTimer() {
+            const timerEl = document.getElementById('prediction-timer');
+            
+            if (predictionInterval) clearInterval(predictionInterval);
+            
+            predictionInterval = setInterval(() => {
+                if (!predictionActive) {
+                    clearInterval(predictionInterval);
+                    return;
+                }
+                
+                const now = new Date();
+                const secondsUntilNextMinute = 60 - now.getSeconds();
+                timerEl.textContent = `Next: ${secondsUntilNextMinute}s`;
+                
+                // Refresh signals every minute
+                if (now.getSeconds() === 0) {
+                    generateAndShowSignals();
+                }
+            }, 1000);
+        }
+
+        // --- ADMIN CHAT PANEL ---
+        function loadAdminChatUsers() {
+            const container = document.getElementById('admin-chat-users-list');
+            onValue(ref(db, 'chatUsers'), (snapshot) => {
+                container.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) {
+                    container.innerHTML = '<div class="empty-state">No messages yet.</div>';
+                    return;
+                }
+
+                const users = Object.entries(data).sort((a,b) => (b[1].lastActive||0) - (a[1].lastActive||0));
+                
+                users.forEach(([uid, user]) => {
+                    const card = document.createElement('div');
+                    card.className = 'chat-user-card' + (user.hasUnread ? ' unread' : ' seen');
+                    card.onclick = () => openAdminChatThread(uid);
+                    
+                    const unreadCount = user.unreadCount || (user.hasUnread ? 1 : 0);
+                    
+                    card.innerHTML = `
+                        <div class="chat-user-info">
+                            <h4>${uid}</h4>
+                            <p>${user.lastMessage ? (user.lastMessage.substring(0, 30) + '...') : 'No messages'}</p>
+                        </div>
+                        <div class="chat-user-meta">
+                            ${unreadCount > 0 ? `<span class="unread-count">${unreadCount}</span>` : `<span class="seen-tag">seen</span>`}
+                            <p style="font-size:0.7rem; color:#888; margin-top:3px;">${user.lastActive ? timeAgo(user.lastActive) : ''}</p>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            });
+        }
+
+        window.openAdminChatThread = (userId) => {
+            activeAdminChatUser = userId;
+            document.getElementById('admin-chat-list-view').style.display = 'none';
+            document.getElementById('admin-chat-thread').classList.add('active');
+            document.getElementById('admin-chat-user-id').textContent = 'Chat: ' + userId;
+            
+            const msgsContainer = document.getElementById('admin-chat-messages');
+            const msgsRef = ref(db, 'chats/' + userId + '/messages');
+            
+            if (chatListeners[userId]) off(msgsRef);
+            
+            onValue(msgsRef, (snapshot) => {
+                msgsContainer.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) {
+                    msgsContainer.innerHTML = '<div class="chat-welcome">No messages yet.</div>';
+                    return;
+                }
+                
+                const entries = Object.entries(data).sort((a,b) => a[1].timestamp - b[1].timestamp);
+                entries.forEach(([key, msg]) => {
+                    const div = document.createElement('div');
+                    div.className = 'chat-msg ' + (msg.sender === 'admin' ? 'user' : 'admin');
+                    const statusClass = msg.seenByUser ? 'seen' : 'unseen';
+                    const statusText = msg.seenByUser ? 'Seen' : 'Sent';
+                    
+                    div.innerHTML = `
+                        ${msg.text}
+                        <span class="msg-time">${formatDate(msg.timestamp)}</span>
+                        ${msg.sender === 'admin' ? `<span class="msg-status ${statusClass}">${statusText}</span>` : ''}
+                    `;
+                    msgsContainer.appendChild(div);
+                });
+                msgsContainer.scrollTop = msgsContainer.scrollHeight;
+            });
+            
+            get(msgsRef).then(snap => {
+                if (snap.exists()) {
+                    const data = snap.val();
+                    const updates = {};
+                    Object.keys(data).forEach(k => {
+                        if (data[k].sender === 'user' && !data[k].seenByAdmin) {
+                            updates[k + '/seenByAdmin'] = true;
+                        }
+                    });
+                    if (Object.keys(updates).length > 0) update(msgsRef, updates);
+                }
+            });
+            
+            update(ref(db, 'chatUsers/' + userId), { hasUnread: false, unreadCount: 0 });
+        };
+
+        window.backToChatList = () => {
+            activeAdminChatUser = null;
+            document.getElementById('admin-chat-list-view').style.display = 'block';
+            document.getElementById('admin-chat-thread').classList.remove('active');
+        };
+
+        window.sendAdminReply = async () => {
+            const input = document.getElementById('admin-chat-input');
+            const text = input.value.trim();
+            if (!text || !activeAdminChatUser) return;
+
+            const chatPath = 'chats/' + activeAdminChatUser + '/messages';
+            await push(ref(db, chatPath), {
+                text: text,
+                sender: 'admin',
+                timestamp: Date.now(),
+                seenByAdmin: true,
+                seenByUser: false
+            });
+
+            input.value = '';
+            
+            await update(ref(db, 'chatUsers/' + activeAdminChatUser), {
+                lastMessage: text,
+                lastActive: Date.now()
+            });
+        };
+
+        // --- CHAT SYSTEM (User side) ---
+        window.openChat = () => {
+            document.getElementById('chat-overlay').classList.add('active');
+            loadChatMessages();
+            const msgsRef = ref(db, 'chats/' + chatUserId + '/messages');
+            get(msgsRef).then(snap => {
+                if (snap.exists()) {
+                    const data = snap.val();
+                    const updates = {};
+                    Object.keys(data).forEach(k => {
+                        if (data[k].sender === 'admin' && !data[k].seenByUser) {
+                            updates[k + '/seenByUser'] = true;
+                        }
+                    });
+                    if (Object.keys(updates).length > 0) update(msgsRef, updates);
+                }
+            });
+        };
+
+        window.closeChat = () => {
+            document.getElementById('chat-overlay').classList.remove('active');
+        };
+
+        function loadChatMessages() {
+            const container = document.getElementById('chat-messages');
+            const msgsRef = ref(db, 'chats/' + chatUserId + '/messages');
+            
+            set(ref(db, 'chatUsers/' + chatUserId), {
+                lastActive: Date.now(),
+                status: 'online',
+                userCode: currentUserCode || 'none'
+            });
+
+            off(msgsRef);
+            onValue(msgsRef, (snapshot) => {
+                container.innerHTML = '';
+                const data = snapshot.val();
+                if (!data) {
+                    container.innerHTML = '<div class="chat-welcome">Welcome! Send us a message and our admin will reply shortly.</div>';
+                    return;
+                }
+                
+                const entries = Object.entries(data).sort((a,b) => a[1].timestamp - b[1].timestamp);
+                entries.forEach(([key, msg]) => {
+                    const div = document.createElement('div');
+                    div.className = 'chat-msg ' + (msg.sender === 'user' ? 'user' : 'admin');
+                    div.innerHTML = `
+                        ${msg.text}
+                        <span class="msg-time">${formatDate(msg.timestamp)} ${msg.sender === 'user' ? (msg.seenByAdmin ? '✓✓' : '✓') : ''}</span>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        window.sendChatMessage = async () => {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chatPath = 'chats/' + chatUserId + '/messages';
+            await push(ref(db, chatPath), {
+                text: text,
+                sender: 'user',
+                timestamp: Date.now(),
+                seenByAdmin: false,
+                seenByUser: true
+            });
+
+            input.value = '';
+            
+            await update(ref(db, 'chatUsers/' + chatUserId), {
+                lastMessage: text,
+                lastActive: Date.now(),
+                hasUnread: true,
+                status: 'online'
+            });
+        };
+
+        // Chat badge for login screen
+        function updateChatBadge(count) {
+            const badge = document.getElementById('chat-unread-badge');
+            if (count > 0) {
+                badge.textContent = count > 99 ? '99+' : count;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        const badgeRef = ref(db, 'chats/' + chatUserId + '/messages');
+        onValue(badgeRef, (snapshot) => {
+            if (!snapshot.exists()) { updateChatBadge(0); return; }
+            const data = snapshot.val();
+            const unread = Object.values(data).filter(m => m.sender === 'admin' && !m.seenByUser).length;
+            updateChatBadge(unread);
+        });
+
+    </script>
+</body>
+</html>
